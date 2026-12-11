@@ -1,0 +1,32 @@
+drainage 1
+# Receiving-cup acceptance bench: pure advection of a 0.3 s unit pulse.
+# The outlet arrival is known independently as the advective transit
+# A*L/q = 1 s, so the pulse crosses the outlet during [1.0, 1.3] and the
+# two switching times 1.1 and 1.2 take different, exactly known shares.
+run 0.05 0.4 2000000
+node feed inlet
+node out outlet
+reach main feed out 1000 1 1 0
+cup a1 out 0 1.1
+cup a2 out 1.1 2
+cup b1 out 0 1.2
+cup b2 out 1.2 2
+cup wide out 0.3 1.1
+cup half1 out 0.3 0.7
+cup half2 out 0.7 1.1
+cup pre out -0.5 1.1
+cup post out 1.2 99
+cup none out 5 9
+cup whole out 0 2
+phase 0.3
+flow main 1
+supply feed 1
+end
+phase 1.1
+flow main 1
+supply feed 0
+end
+phase 2
+flow main 1
+supply feed 0
+end

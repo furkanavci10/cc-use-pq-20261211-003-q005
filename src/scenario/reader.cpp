@@ -133,6 +133,7 @@ private:
     Names nodes_;
     Names reaches_;
     Names sites_;
+    Names cups_;
     Index line_{};
     bool header_{};
     bool control_{};
@@ -169,6 +170,8 @@ private:
             read_reach(row);
         } else if (key == "site") {
             read_site(row);
+        } else if (key == "cup") {
+            read_cup(row);
         } else if (key == "initial") {
             read_initial(row);
         } else {
@@ -216,6 +219,19 @@ private:
         insert(sites_, row[1], scenario_.sites.size(), line_);
         const auto reach = resolve(reaches_, row[2], line_);
         scenario_.sites.push_back({row[1], reach, val(row, 3), val(row, 4)});
+    }
+
+    void read_cup(const Words& row) {
+        require_size(row, 5, line_);
+        if (scenario_.cups.size() == cup_limit) {
+            fail(line_, "too many receiving cups");
+        }
+        insert(cups_, row[1], scenario_.cups.size(), line_);
+        const auto outlet = resolve(nodes_, row[2], line_);
+        if (scenario_.nodes[outlet].role != Role::outlet) {
+            fail(line_, "receiving cup must sit on an outlet");
+        }
+        scenario_.cups.push_back({row[1], outlet, val(row, 3), val(row, 4)});
     }
 
     void read_initial(const Words& row) {

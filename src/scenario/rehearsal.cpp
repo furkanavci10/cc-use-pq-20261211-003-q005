@@ -33,6 +33,34 @@ private:
     Index serial_{1};
 };
 
+// Cup window seams are step alignment milestones only; they never trigger
+// site observations, which keep their own calendar.
+class CupSchedule {
+public:
+    explicit CupSchedule(const std::vector<Cup>& cups) {
+        for (const auto& cup : cups) {
+            marks_.push_back(cup.start);
+            marks_.push_back(cup.end);
+        }
+        std::sort(marks_.begin(), marks_.end());
+        marks_.erase(std::unique(marks_.begin(), marks_.end()), marks_.end());
+    }
+
+    double target(double now, double cap) {
+        while (cursor_ < marks_.size() &&
+               (marks_[cursor_] <= now || same_time(marks_[cursor_], now))) {
+            ++cursor_;
+        }
+        if (cursor_ < marks_.size() && marks_[cursor_] < cap && !same_time(marks_[cursor_], cap)) {
+            return marks_[cursor_];
+        }
+        return cap;
+    }
+private:
+    std::vector<double> marks_;
+    Index cursor_{};
+};
+
 void checked(const Closure& c) {
     const double scale = std::max({1.0, c.initial, c.supplied, c.received, c.stored});
     if (!std::isfinite(c.error) || std::abs(c.error) > 5e-10 * scale) {
@@ -44,7 +72,7 @@ class Rehearsal {
 public:
     explicit Rehearsal(const Scenario& scenario) : s_(scenario), current_(initial_field(scenario)),
         integrator_(scenario), book_(scenario, current_), observer_(scenario),
-        calendar_(scenario.sample_period) {
+        calendar_(scenario.sample_period), cups_(scenario), marks_(scenario.cups) {
         observer_.capture(0, current_);
     }
 
@@ -63,6 +91,7 @@ public:
         result.time = time_;
         result.balance = book_.close(current_);
         result.totals = book_.nodes();
+        result.cups = cups_.collect(time_);
         result.series = observer_.take_series();
         result.inventory = book_.reach_inventory(current_);
         result.final_state = std::move(current_);
@@ -76,6 +105,8 @@ private:
     Account book_;
     Observer observer_;
     Calendar calendar_;
+    CupLedger cups_;
+    CupSchedule marks_;
     Index steps_{};
     double time_{};
 
@@ -89,10 +120,12 @@ private:
             if (!(time_ + dt > time_)) {
                 throw std::runtime_error("stable time step cannot advance the simulation clock");
             }
+            const double begin = time_;
             const auto& moved = integrator_.step(current_, phase, dt);
             book_.advance(moved);
             ++steps_;
             time_ = dt == remaining ? target : time_ + dt;
+            cups_.advance(begin, time_, moved);
         }
     }
 
@@ -127,7 +160,9 @@ private:
         const double limit = integrator_.step_limit(phase);
         while (time_ < phase.end) {
             const double milestone = s_.sites.empty() ? phase.end : calendar_.target(phase.end);
-            advance_to(phase, milestone, limit);
+            while (time_ < milestone) {
+                advance_to(phase, marks_.target(time_, milestone), limit);
+            }
             observer_.capture(milestone, current_);
             calendar_.visited(milestone);
         }

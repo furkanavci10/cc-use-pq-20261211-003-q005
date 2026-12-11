@@ -100,6 +100,24 @@ private:
     std::vector<SiteSeries> series_;
 };
 
+struct CupResult {
+    double start{};
+    double end{};
+    double covered_start{};
+    double covered_end{};
+    double mass{};
+};
+
+class CupLedger {
+public:
+    explicit CupLedger(const Scenario& scenario);
+    void advance(double begin, double end, const Exchange& exchange);
+    std::vector<CupResult> collect(double end_time) const;
+private:
+    const Scenario& scenario_;
+    std::vector<double> masses_;
+};
+
 struct PhaseResult {
     double end;
     Index steps;
@@ -113,6 +131,7 @@ struct Result {
     double time{};
     Closure balance;
     std::vector<NodeTotal> totals;
+    std::vector<CupResult> cups;
     std::vector<SiteSeries> series;
     std::vector<PhaseResult> phases;
     std::vector<double> inventory;

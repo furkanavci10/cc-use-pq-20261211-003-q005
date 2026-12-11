@@ -60,6 +60,23 @@ void write_receipts(std::ostream& stream, const Scenario& scenario, const Result
     }
 }
 
+void write_cups(std::ostream& stream, const Scenario& scenario, const Result& result) {
+    if (scenario.cups.empty()) {
+        return;
+    }
+    if (result.cups.size() != scenario.cups.size()) {
+        throw std::logic_error("cup results do not match the declared receiving windows");
+    }
+    stream << "CUPS,id,outlet,start,end,covered_start,covered_end,mass\n";
+    for (Index i = 0; i < scenario.cups.size(); ++i) {
+        const auto& cup = scenario.cups[i];
+        const auto& settled = result.cups[i];
+        stream << "cup," << cup.id << ',' << scenario.nodes[cup.outlet].id << ','
+            << settled.start << ',' << settled.end << ',' << settled.covered_start << ','
+            << settled.covered_end << ',' << settled.mass << '\n';
+    }
+}
+
 void write_reaches(std::ostream& stream, const Scenario& scenario, const Result& result) {
     stream << "INVENTORY,reach,cells,stored,minimum,maximum\n";
     for (Index i = 0; i < scenario.reaches.size(); ++i) {
@@ -91,6 +108,7 @@ void write_report(std::ostream& output, const Scenario& scenario, const Result& 
     }
     write_nodes(output, scenario, result);
     write_receipts(output, scenario, result);
+    write_cups(output, scenario, result);
     write_reaches(output, scenario, result);
     write_sites(output, scenario, result);
     output << "SAMPLES,site,time,concentration\n";

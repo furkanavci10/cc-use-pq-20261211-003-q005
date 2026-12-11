@@ -135,6 +135,18 @@ void validate_series(const Scenario& s) {
     }
 }
 
+void validate_cups(const Scenario& s) {
+    need(s.cups.size() <= cup_limit, "too many receiving cups");
+    std::set<std::string> cup_names;
+    for (const auto& cup : s.cups) {
+        need(!cup.id.empty() && cup_names.insert(cup.id).second, "duplicate receiving cup id");
+        need(cup.outlet < s.nodes.size() && s.nodes[cup.outlet].role == Role::outlet,
+             "receiving cup must sit on an outlet");
+        need(valid(cup.start, -1e9, 1e9) && valid(cup.end, cup.start + 1e-7, 1e9),
+             "invalid receiving window for cup " + cup.id);
+    }
+}
+
 double local_value(const Reach& e, const Initial& entry, Index i, bool periodic) {
     if (entry.shape == Shape::uniform) {
         return entry.first;
@@ -167,6 +179,7 @@ void seal_network(Scenario& scenario) {
     connect(scenario);
     validate_phases(scenario);
     validate_series(scenario);
+    validate_cups(scenario);
 }
 
 std::vector<double> initial_field(const Scenario& scenario) {

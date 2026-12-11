@@ -53,12 +53,20 @@ struct Site {
     double threshold;
 };
 
+struct Cup {
+    std::string id;
+    Index outlet;
+    double start;
+    double end;
+};
+
 struct Scenario {
     std::vector<Node> nodes;
     std::vector<Reach> reaches;
     std::vector<Phase> phases;
     std::vector<Initial> initial;
     std::vector<Site> sites;
+    std::vector<Cup> cups;
     Index cells{};
     double sample_period{};
     double cfl{};
@@ -67,6 +75,7 @@ struct Scenario {
 
 constexpr Index cell_limit = 240000;
 constexpr Index sample_row_limit = 120000;
+constexpr Index cup_limit = 4096;
 
 Scenario read_scenario(std::istream& source);
 void seal_network(Scenario& scenario);
